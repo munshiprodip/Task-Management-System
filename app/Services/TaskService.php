@@ -160,7 +160,7 @@ class TaskService
                 'requester_contact' => $this->nullableTrim($data['requester_contact'] ?? null),
                 'request_source' => RequestSource::from($data['request_source']),
                 'title' => trim((string) $data['title']),
-                'description' => trim((string) $data['description']),
+                'description' => $this->nullableTrim($data['description'] ?? null),
             ];
 
             foreach ($fields as $key => $newVal) {
@@ -850,7 +850,7 @@ class TaskService
             'requester_contact' => $this->nullableTrim($data['requester_contact'] ?? null),
             'request_source' => (string) ($data['request_source'] ?? ''),
             'title' => trim((string) ($data['title'] ?? '')),
-            'description' => trim((string) ($data['description'] ?? '')),
+            'description' => $this->nullableTrim($data['description'] ?? null),
             'staff_ids' => $staffIds,
         ];
     }

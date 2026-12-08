@@ -128,15 +128,20 @@
                         <x-ui.searchable-select wire:model="department_id" label="Department" placeholder="Select department..." :required="true" :options="$deptOptions" />
                     </div>
 
-                    <div>
-                        <label class="tms-label mb-1">Title *</label>
-                        <input type="text" wire:model="title" required maxlength="200" class="tms-input">
-                    </div>
+                    <x-bilingual-input
+                        wire:model="title"
+                        label="Title"
+                        :required="true"
+                        maxlength="200"
+                    />
 
-                    <div>
-                        <label class="tms-label mb-1">Description *</label>
-                        <textarea wire:model="description" rows="3" required maxlength="10000" class="tms-input"></textarea>
-                    </div>
+                    <x-bilingual-textarea
+                        wire:model="description"
+                        label="Description"
+                        :required="true"
+                        :rows="3"
+                        maxlength="10000"
+                    />
 
                     <div class="grid gap-3 sm:grid-cols-3">
                         <x-ui.searchable-select wire:model="frequency" label="Recurrence" :required="true" :options="$freqOptions" />
@@ -220,10 +225,13 @@
                 <h3 class="font-display text-lg font-semibold text-charcoal-900 dark:text-canvas">Transfer Schedule Ownership</h3>
                 <form wire:submit="saveTransfer" class="mt-4 space-y-4">
                     <x-ui.searchable-select wire:model="newOwnerId" label="New Owner" :required="true" :options="$ownerOptions" />
-                    <div>
-                        <label class="tms-label mb-1">Reason *</label>
-                        <textarea wire:model="transferReason" rows="2" required placeholder="Reason for transfer..." class="tms-input"></textarea>
-                    </div>
+                    <x-bilingual-textarea
+                        wire:model="transferReason"
+                        label="Reason"
+                        :required="true"
+                        :rows="2"
+                        placeholder="Reason for transfer..."
+                    />
                     <div class="flex justify-end gap-2">
                         <x-ui.button type="button" variant="secondary" size="sm" wire:click="$set('transferringId', null)">Cancel</x-ui.button>
                         <x-ui.button type="submit" variant="primary" size="sm">Transfer</x-ui.button>

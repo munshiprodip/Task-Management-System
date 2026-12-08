@@ -72,9 +72,9 @@ export default {
                 },
             },
             fontFamily: {
-                sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', ...defaultTheme.fontFamily.sans],
-                display: ['"Newsreader"', 'Georgia', 'Cambria', 'serif'],
-                mono: ['"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
+                sans: ['"Plus Jakarta Sans"', 'Inter', '"Noto Sans Bengali"', 'system-ui', ...defaultTheme.fontFamily.sans],
+                display: ['"Newsreader"', '"Noto Sans Bengali"', 'Georgia', 'Cambria', 'serif'],
+                mono: ['"JetBrains Mono"', '"Noto Sans Bengali"', ...defaultTheme.fontFamily.mono],
             },
             boxShadow: {
                 editorial: '0 1px 2px 0 rgba(37, 43, 41, 0.05), 0 4px 16px -4px rgba(37, 43, 41, 0.06)',

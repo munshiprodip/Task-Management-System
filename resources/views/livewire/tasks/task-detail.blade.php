@@ -55,7 +55,11 @@
             {{-- Description --}}
             <div class="tms-surface p-5 sm:p-6">
                 <h3 class="tms-label">Work Description</h3>
-                <p class="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-charcoal-800 dark:text-charcoal-200">{{ $task->description }}</p>
+                @if(filled($task->description))
+                    <p class="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-charcoal-800 dark:text-charcoal-200">{{ $task->description }}</p>
+                @else
+                    <p class="mt-2.5 text-sm italic text-charcoal-400 dark:text-charcoal-500">No description provided.</p>
+                @endif
             </div>
 
             {{-- Context-Sensitive Action Panel --}}
@@ -77,8 +81,15 @@
                         <h3 class="font-display text-base font-semibold text-charcoal-900 dark:text-canvas">Resolve Task</h3>
                         <p class="mt-0.5 text-xs text-charcoal-500 dark:text-charcoal-400">Record a clear resolution summary for verification by {{ $task->owner?->name }}.</p>
                         <form wire:submit="resolveTask" class="mt-3 space-y-3">
-                            <textarea wire:model="resolveNote" rows="3" required maxlength="10000" placeholder="Describe what was done to resolve the work..." class="tms-input"></textarea>
-                            @error('resolveNote') <p class="text-xs text-terracotta-600">{{ $message }}</p> @enderror
+                            <x-bilingual-textarea
+                                wire:model="resolveNote"
+                                label="Resolution Summary"
+                                :required="true"
+                                :rows="3"
+                                maxlength="10000"
+                                placeholder="Describe what was done to resolve the work..."
+                                :error="$errors->first('resolveNote')"
+                            />
                             <x-ui.button type="submit" variant="primary" size="lg" wire:loading.attr="disabled" class="w-full sm:w-auto">
                                 Mark as Resolved
                             </x-ui.button>
@@ -104,8 +115,15 @@
 
                         @if(!$hasPendingMyReassignment)
                             <form x-show="open" x-cloak wire:submit="submitReassignmentRequest" class="mt-3 space-y-3 border-t border-canvas-border pt-3 dark:border-charcoal-700">
-                                <textarea wire:model="reassignmentReason" rows="2" required maxlength="2000" placeholder="Reason for reassignment request..." class="tms-input"></textarea>
-                                @error('reassignmentReason') <p class="text-xs text-terracotta-600">{{ $message }}</p> @enderror
+                                <x-bilingual-textarea
+                                    wire:model="reassignmentReason"
+                                    label="Reason"
+                                    :required="true"
+                                    :rows="2"
+                                    maxlength="2000"
+                                    placeholder="Reason for reassignment request..."
+                                    :error="$errors->first('reassignmentReason')"
+                                />
                                 <x-ui.button type="submit" variant="gold" size="sm" wire:loading.attr="disabled">Submit Request</x-ui.button>
                             </form>
                         @endif
@@ -117,7 +135,13 @@
                         <div class="rounded-xl border border-sage-200 bg-sage-50/60 p-5 dark:border-forest-700 dark:bg-forest-900/30">
                             <h3 class="font-display text-base font-semibold text-forest-800 dark:text-sage-100">Verify &amp; Complete</h3>
                             <form wire:submit="completeTask" class="mt-3 space-y-3">
-                                <textarea wire:model="verificationNote" rows="2" maxlength="10000" placeholder="Optional verification note..." class="tms-input"></textarea>
+                                <x-bilingual-textarea
+                                    wire:model="verificationNote"
+                                    label="Verification Note"
+                                    :rows="2"
+                                    maxlength="10000"
+                                    placeholder="Optional verification note..."
+                                />
                                 <x-ui.button type="submit" variant="primary" size="md" wire:confirm="Confirm that this task is verified and complete?" wire:loading.attr="disabled" class="w-full">
                                     Verify &amp; Complete Task
                                 </x-ui.button>
@@ -127,8 +151,15 @@
                         <div class="rounded-xl border border-gold-200 bg-gold-50/50 p-5 dark:border-gold-700/40 dark:bg-gold-700/15">
                             <h3 class="font-display text-base font-semibold text-gold-700 dark:text-gold-200">Return to Work</h3>
                             <form wire:submit="returnToWork" class="mt-3 space-y-3">
-                                <textarea wire:model="returnReason" rows="2" required maxlength="10000" placeholder="Reason for returning..." class="tms-input"></textarea>
-                                @error('returnReason') <p class="text-xs text-terracotta-600">{{ $message }}</p> @enderror
+                                <x-bilingual-textarea
+                                    wire:model="returnReason"
+                                    label="Return Reason"
+                                    :required="true"
+                                    :rows="2"
+                                    maxlength="10000"
+                                    placeholder="Reason for returning..."
+                                    :error="$errors->first('returnReason')"
+                                />
                                 <x-ui.button type="submit" variant="gold" size="md" wire:loading.attr="disabled" class="w-full">
                                     Return to In Progress
                                 </x-ui.button>
@@ -147,7 +178,14 @@
                             <x-ui.button type="button" variant="secondary" size="sm" @click="open = !open">Reopen Task</x-ui.button>
                         </div>
                         <form x-show="open" x-cloak wire:submit="reopenTask" class="mt-3 space-y-3 border-t border-canvas-border pt-3 dark:border-charcoal-700">
-                            <textarea wire:model="reopenReason" rows="2" required maxlength="10000" placeholder="Reason for reopening..." class="tms-input"></textarea>
+                            <x-bilingual-textarea
+                                wire:model="reopenReason"
+                                label="Reopen Reason"
+                                :required="true"
+                                :rows="2"
+                                maxlength="10000"
+                                placeholder="Reason for reopening..."
+                            />
                             <x-ui.button type="submit" variant="primary" size="sm" wire:loading.attr="disabled">Confirm Reopen</x-ui.button>
                         </form>
                     </div>
@@ -160,7 +198,14 @@
                             <button type="button" @click="open = !open" class="text-xs font-semibold text-terracotta-600 hover:underline dark:text-terracotta-200">Cancel Task</button>
                         </div>
                         <form x-show="open" x-cloak wire:submit="cancelTask" class="mt-3 space-y-2 border-t border-canvas-border pt-3 dark:border-charcoal-700">
-                            <textarea wire:model="cancelReason" rows="2" required maxlength="10000" placeholder="Mandatory cancellation reason..." class="tms-input"></textarea>
+                            <x-bilingual-textarea
+                                wire:model="cancelReason"
+                                label="Cancellation Reason"
+                                :required="true"
+                                :rows="2"
+                                maxlength="10000"
+                                placeholder="Mandatory cancellation reason..."
+                            />
                             <x-ui.button type="submit" variant="danger" size="sm" wire:confirm="Cancel this task? Cancelled tasks cannot be reopened." wire:loading.attr="disabled">
                                 Confirm Cancellation
                             </x-ui.button>
@@ -227,8 +272,14 @@
                     <h3 class="font-display text-base font-semibold text-charcoal-900 dark:text-canvas">Post Update or Photos</h3>
                     <p class="mt-0.5 text-[11px] text-gold-700 dark:text-gold-200">Do not upload identifiable patient photos, medical records, or credentials.</p>
                     <form wire:submit="submitComment" class="mt-3 space-y-3">
-                        <textarea wire:model="commentBody" rows="3" maxlength="10000" placeholder="Write a progress note or comment..." class="tms-input"></textarea>
-                        @error('commentBody') <p class="text-xs text-terracotta-600">{{ $message }}</p> @enderror
+                        <x-bilingual-textarea
+                            wire:model="commentBody"
+                            label="Progress Note / Comment"
+                            :rows="3"
+                            maxlength="10000"
+                            placeholder="Write a progress note or comment..."
+                            :error="$errors->first('commentBody')"
+                        />
 
                         <div>
                             <input type="file" wire:model="photos" multiple accept="image/jpeg,image/png,image/webp"
@@ -387,23 +438,29 @@
                         <x-ui.searchable-select wire:model="editRequestSource" label="Source" :required="true" :options="$sourceOptions" />
                     </div>
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <div>
-                            <label class="tms-label mb-1">Requester Name</label>
-                            <input type="text" wire:model="editRequesterName" maxlength="150" class="tms-input">
-                        </div>
+                        <x-bilingual-input
+                            wire:model="editRequesterName"
+                            label="Requester Name"
+                            maxlength="150"
+                        />
                         <div>
                             <label class="tms-label mb-1">Requester Contact</label>
                             <input type="text" wire:model="editRequesterContact" maxlength="50" class="tms-input">
                         </div>
                     </div>
-                    <div>
-                        <label class="tms-label mb-1">Title *</label>
-                        <input type="text" wire:model="editTitle" required maxlength="200" class="tms-input">
-                    </div>
-                    <div>
-                        <label class="tms-label mb-1">Description *</label>
-                        <textarea wire:model="editDescription" rows="3" required maxlength="10000" class="tms-input"></textarea>
-                    </div>
+                    <x-bilingual-input
+                        wire:model="editTitle"
+                        label="Title"
+                        :required="true"
+                        maxlength="200"
+                    />
+                    <x-bilingual-textarea
+                        wire:model="editDescription"
+                        label="Description (Optional)"
+                        :required="false"
+                        :rows="3"
+                        maxlength="10000"
+                    />
                     <div class="flex justify-end gap-2 pt-2">
                         <x-ui.button type="button" variant="secondary" wire:click="$set('showEditModal', false)">Cancel</x-ui.button>
                         <x-ui.button type="submit" variant="primary">Save Changes</x-ui.button>
@@ -441,10 +498,12 @@
                 <h3 class="font-display text-lg font-semibold text-charcoal-900 dark:text-canvas">Transfer Task Ownership</h3>
                 <form wire:submit="saveTransfer" class="mt-4 space-y-4">
                     <x-ui.searchable-select wire:model="newOwnerId" label="New Owner" :required="true" :options="$ownerOptions" />
-                    <div>
-                        <label class="tms-label mb-1">Reason *</label>
-                        <textarea wire:model="transferReason" rows="2" required class="tms-input"></textarea>
-                    </div>
+                    <x-bilingual-textarea
+                        wire:model="transferReason"
+                        label="Reason"
+                        :required="true"
+                        :rows="2"
+                    />
                     <div class="flex justify-end gap-2 pt-2">
                         <x-ui.button type="button" variant="secondary" wire:click="$set('showTransferModal', false)">Cancel</x-ui.button>
                         <x-ui.button type="submit" variant="primary">Transfer</x-ui.button>
@@ -466,10 +525,11 @@
                         placeholder="Select replacements..."
                         :options="$userOptions"
                     />
-                    <div>
-                        <label class="tms-label mb-1">Decision Note (required if declining)</label>
-                        <textarea wire:model="decisionNote" rows="2" class="tms-input"></textarea>
-                    </div>
+                    <x-bilingual-textarea
+                        wire:model="decisionNote"
+                        label="Decision Note (required if declining)"
+                        :rows="2"
+                    />
                     <div class="flex flex-wrap justify-end gap-2 pt-2">
                         <x-ui.button type="button" variant="secondary" size="sm" wire:click="$set('decidingRequestId', null)">Close</x-ui.button>
                         <x-ui.button type="button" variant="danger" size="sm" wire:click="rejectReassignment">Decline</x-ui.button>

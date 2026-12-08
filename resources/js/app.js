@@ -1,10 +1,13 @@
 import './bootstrap';
+import { registerBilingualInput } from './components/bilingual-input';
 
 function registerTmsAlpineComponents() {
     if (!window.Alpine || window.__tmsAlpineRegistered) {
         return;
     }
     window.__tmsAlpineRegistered = true;
+
+    registerBilingualInput(window.Alpine);
 
     window.Alpine.data('tmsSearchableSelect', ($wire) => ({
         open: false,
@@ -18,17 +21,28 @@ function registerTmsAlpineComponents() {
         isLive: false,
         panelStyle: '',
 
+        _observer: null,
+
+        readMeta() {
+            const meta = this.$refs.optionsMeta || this.$el;
+            this.disabled = meta.dataset.disabled === '1';
+            try {
+                this.options = JSON.parse(meta.dataset.options || '[]');
+            } catch (e) {
+                this.options = [];
+            }
+        },
+
         init() {
             const el = this.$el;
             this.placeholder = el.dataset.placeholder || 'Select an option...';
-            this.disabled = el.dataset.disabled === '1';
             this.model = el.dataset.model || null;
             this.isLive = el.dataset.live === '1';
+            this.readMeta();
 
-            try {
-                this.options = JSON.parse(el.dataset.options || '[]');
-            } catch (e) {
-                this.options = [];
+            if (this.$refs.optionsMeta && typeof MutationObserver !== 'undefined') {
+                this._observer = new MutationObserver(() => this.readMeta());
+                this._observer.observe(this.$refs.optionsMeta, { attributes: true, attributeFilter: ['data-options', 'data-disabled'] });
             }
 
             if (this.model && $wire) {
@@ -37,6 +51,13 @@ function registerTmsAlpineComponents() {
                 $wire.$watch(this.model, (newVal) => {
                     this.value = newVal === null || newVal === undefined ? '' : String(newVal);
                 });
+            }
+        },
+
+        destroy() {
+            if (this._observer) {
+                this._observer.disconnect();
+                this._observer = null;
             }
         },
 
@@ -139,17 +160,28 @@ function registerTmsAlpineComponents() {
         isLive: false,
         panelStyle: '',
 
+        _observer: null,
+
+        readMeta() {
+            const meta = this.$refs.optionsMeta || this.$el;
+            this.disabled = meta.dataset.disabled === '1';
+            try {
+                this.options = JSON.parse(meta.dataset.options || '[]');
+            } catch (e) {
+                this.options = [];
+            }
+        },
+
         init() {
             const el = this.$el;
             this.placeholder = el.dataset.placeholder || 'Select options...';
-            this.disabled = el.dataset.disabled === '1';
             this.model = el.dataset.model || null;
             this.isLive = el.dataset.live === '1';
+            this.readMeta();
 
-            try {
-                this.options = JSON.parse(el.dataset.options || '[]');
-            } catch (e) {
-                this.options = [];
+            if (this.$refs.optionsMeta && typeof MutationObserver !== 'undefined') {
+                this._observer = new MutationObserver(() => this.readMeta());
+                this._observer.observe(this.$refs.optionsMeta, { attributes: true, attributeFilter: ['data-options', 'data-disabled'] });
             }
 
             if (this.model && $wire) {
@@ -158,6 +190,13 @@ function registerTmsAlpineComponents() {
                 $wire.$watch(this.model, (newVal) => {
                     this.values = Array.isArray(newVal) ? [...newVal] : [];
                 });
+            }
+        },
+
+        destroy() {
+            if (this._observer) {
+                this._observer.disconnect();
+                this._observer = null;
             }
         },
 
@@ -213,7 +252,7 @@ function registerTmsAlpineComponents() {
 
         toggleOption(opt) {
             const val = String(opt.value);
-            const current = [...this.selectedValues];
+            const current = [...new Set(this.selectedValues)];
             const idx = current.indexOf(val);
             if (idx === -1) {
                 current.push(val);
@@ -222,19 +261,22 @@ function registerTmsAlpineComponents() {
             }
             this.values = current.map((v) => (/^\d+$/.test(v) ? Number(v) : v));
             this.syncToWire();
+            this.$nextTick(() => this.positionPanel());
         },
 
         removeValue(val) {
             const target = String(val);
-            this.values = this.selectedValues
+            this.values = [...new Set(this.selectedValues)]
                 .filter((v) => v !== target)
                 .map((v) => (/^\d+$/.test(v) ? Number(v) : v));
             this.syncToWire();
+            this.$nextTick(() => this.positionPanel());
         },
 
         clearAll() {
             this.values = [];
             this.syncToWire();
+            this.$nextTick(() => this.positionPanel());
         },
 
         moveDown() {

@@ -193,7 +193,7 @@ class TaskDetail extends Component
         $this->editRequesterContact = (string) ($task->requester_contact ?? '');
         $this->editRequestSource = $task->request_source->value;
         $this->editTitle = $task->title;
-        $this->editDescription = $task->description;
+        $this->editDescription = (string) ($task->description ?? '');
         $this->showEditModal = true;
     }
 
@@ -206,7 +206,7 @@ class TaskDetail extends Component
             'editRequesterContact' => ['nullable', 'string', 'max:50'],
             'editRequestSource' => ['required', Rule::in(array_column(RequestSource::cases(), 'value'))],
             'editTitle' => ['required', 'string', 'max:200'],
-            'editDescription' => ['required', 'string', 'max:10000'],
+            'editDescription' => ['nullable', 'string', 'max:10000'],
         ]);
 
         $task = $this->loadTask();

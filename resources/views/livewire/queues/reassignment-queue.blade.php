@@ -60,10 +60,11 @@
                         placeholder="Select replacements..."
                         :options="$userOptions"
                     />
-                    <div>
-                        <label class="tms-label mb-1">Decision Note (required if declining)</label>
-                        <textarea wire:model="decisionNote" rows="2" class="tms-input"></textarea>
-                    </div>
+                    <x-bilingual-textarea
+                        wire:model="decisionNote"
+                        label="Decision Note (required if declining)"
+                        :rows="2"
+                    />
                     <div class="flex flex-wrap justify-end gap-2 pt-2">
                         <x-ui.button type="button" variant="secondary" size="sm" wire:click="$set('decidingRequestId', null)">Close</x-ui.button>
                         <x-ui.button type="button" variant="danger" size="sm" wire:click="reject">Decline</x-ui.button>

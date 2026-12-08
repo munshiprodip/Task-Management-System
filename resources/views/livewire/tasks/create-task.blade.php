@@ -31,11 +31,14 @@
                     :error="$errors->first('request_source')"
                 />
 
-                <div>
-                    <label for="requester_name" class="tms-label mb-1">Requester Name</label>
-                    <input id="requester_name" type="text" wire:model="requester_name" maxlength="150" placeholder="Optional" class="tms-input">
-                    @error('requester_name') <p class="mt-1 text-xs text-terracotta-600">{{ $message }}</p> @enderror
-                </div>
+                <x-bilingual-input
+                    id="requester_name"
+                    wire:model="requester_name"
+                    label="Requester Name"
+                    maxlength="150"
+                    placeholder="Optional"
+                    :error="$errors->first('requester_name')"
+                />
 
                 <div>
                     <label for="requester_contact" class="tms-label mb-1">Contact / Extension</label>
@@ -73,15 +76,28 @@
             </div>
 
             <div class="mt-4">
-                <label for="title" class="tms-label mb-1">Task Title <span class="text-terracotta-600">*</span></label>
-                <input id="title" type="text" wire:model="title" required maxlength="200" placeholder="Concise summary of the issue or work" class="tms-input">
-                @error('title') <p class="mt-1 text-xs text-terracotta-600">{{ $message }}</p> @enderror
+                <x-bilingual-input
+                    id="title"
+                    wire:model="title"
+                    label="Task Title"
+                    :required="true"
+                    maxlength="200"
+                    placeholder="Concise summary of the issue or work"
+                    :error="$errors->first('title')"
+                />
             </div>
 
             <div class="mt-4">
-                <label for="description" class="tms-label mb-1">Description <span class="text-terracotta-600">*</span></label>
-                <textarea id="description" wire:model="description" rows="4" required maxlength="10000" placeholder="Include room/floor or equipment details if relevant..." class="tms-input"></textarea>
-                @error('description') <p class="mt-1 text-xs text-terracotta-600">{{ $message }}</p> @enderror
+                <x-bilingual-textarea
+                    id="description"
+                    wire:model="description"
+                    label="Description (Optional)"
+                    :required="false"
+                    :rows="4"
+                    maxlength="10000"
+                    placeholder="Include room/floor or equipment details if relevant..."
+                    :error="$errors->first('description')"
+                />
             </div>
 
             <div class="mt-4">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\SettingService;
+use App\Support\LoginIdentifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,11 +23,11 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'string', 'email', 'max:190'],
+            'email' => ['required', 'string', 'max:190'],
             'password' => ['required', 'string'],
         ]);
 
-        $email = mb_strtolower(trim($credentials['email']));
+        $email = LoginIdentifier::normalize($credentials['email']);
         $throttleKey = Str::transliterate($email.'|'.$request->ip());
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
@@ -42,7 +43,7 @@ class AuthController extends Controller
 
             return back()
                 ->withInput($request->only('email', 'remember'))
-                ->withErrors(['email' => 'Invalid email or password.']);
+                ->withErrors(['email' => 'Invalid email/username or password.']);
         }
 
         $user = Auth::user();

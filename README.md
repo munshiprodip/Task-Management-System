@@ -103,7 +103,7 @@ Every user has one exclusive role: `admin`, `assigner` (receptionist/assigner), 
 ## 5. Core Workflows & Features
 
 ### Task Creation & Multi-User Assignment
-- Single-page intake form (`/tasks/create`) captures request source (`phone`, `form`, `internal`), optional requester name/contact, category, department, title, description, optional photos, and optional multi-user assignment (across `admin`, `assigner`, and `staff`).
+- Single-page intake form (`/tasks/create`) captures request source (`phone`, `form`, `internal`), optional requester name/contact, category (defaults to active **User Support**), department, title, optional description, optional photos, and optional multi-user assignment (across `admin`, `assigner`, and `staff`).
 - Uses a per-submission UUID (`creation_token`) and payload hash to make retried submissions idempotent while rejecting token reuse with altered payloads.
 - Server-generated immutable task numbers follow `{PREFIX}-{YYMMDD}-{000001}` (e.g., `TSK-261207-000001`).
 
@@ -352,7 +352,9 @@ php artisan tms:cleanup-orphan-attachments
 
 ## 13. Security Considerations
 
-- **Password Policy:** Minimum 8 characters, any composition (letters, numbers, symbols allowed); hashed via Laravel's configured driver; login throttled per email + IP.
+- **Login Identifiers:** Users can authenticate and be provisioned with either an **email address** (e.g. `admin@kyamch.org`) or a **username** (e.g. `admin`, `prodip`, `mehedi.hasan`, `staff01`, `100025`), stored normalized in lowercase with case-insensitive uniqueness.
+- **Temporary Password Helper:** User creation and password reset modals include a **Set Default Password** button (`12345678`) with show/hide masking and forced password change on first login.
+- **Password Policy:** Minimum 8 characters, any composition (letters, numbers, symbols allowed); hashed via Laravel's configured driver; login throttled per identifier + IP.
 - **Active Account Guard:** `EnsureUserIsActive` checks `is_active` on every web and Livewire request; deactivated users have sessions revoked immediately.
 - **Forced Password Change:** Newly provisioned or admin-reset accounts must change their temporary password before accessing any route.
 - **Private Storage:** Task photos and branding logos are stored on the `private` disk and streamed only after policy/token verification.
@@ -368,3 +370,22 @@ php artisan tms:cleanup-orphan-attachments
 - **Scheduled tasks not generating:** Check `php artisan schedule:list`, verify the system cron is running under the app user, and inspect **Scheduled Tasks** (`/schedules`) for red validation errors (e.g., an assigned user or department was deactivated).
 - **Smart TV shows `403`:** Confirm **Enable Display** is checked in `/admin/monitor-settings`, the URL token matches the latest generated token, and the TV's IP matches `Allowed Internal IPs / CIDRs` (if configured).
 - **Smart TV layout clipping or high CPU:** Switch **Resolution Scaling** (`720p`, `1080p`, `4K`) or enable **TV Compatibility Mode** in `/admin/monitor-settings`.
+
+---
+
+## 15. Built-in Bangla Phonetic Typing & Third-Party Licenses
+
+Supported task, comment, resolution, reassignment, and schedule text fields include a built-in **`EN | বাংলা`** typing mode selector (default `EN`, persisted in browser `localStorage`).
+
+- **Toggle Mode:** Click `EN` / `বাংলা` next to the field label or press **`Ctrl + Shift + B`** inside any supported field.
+- **Suggestion Controls:**
+  - `ArrowDown` / `ArrowUp`: Highlight next or previous candidate (the original Romanized word is also kept as an option).
+  - `Enter`: Accept the highlighted candidate without submitting the form.
+  - `Space`: Accept the highlighted candidate and insert a space.
+  - `Escape`: Dismiss suggestions without converting.
+  - **Mouse / Touch:** Tap any candidate in the popup.
+- **Offline Operation:** Uses the locally hosted OmicronLab Avro Phonetic engine and dictionary (`public/avro/`) and locally bundled `Noto Sans Bengali` fonts (`@fontsource/noto-sans-bengali`), requiring zero external APIs or internet access.
+
+### Third-Party Attributions
+- **OmicronLab Avro Phonetic Engine & Dictionary** (`@msishamim/avro` / `public/avro/`): © OmicronLab (`jsAvroPhonetic` & `ibus-avro`), licensed under **Mozilla Public License 1.1 (MPL-1.1)**. See `public/avro/LICENSE.txt` and `public/avro/CREDITS.md`.
+- **Noto Sans Bengali** (`@fontsource/noto-sans-bengali`): Licensed under **SIL Open Font License 1.1 (OFL-1.1)**.

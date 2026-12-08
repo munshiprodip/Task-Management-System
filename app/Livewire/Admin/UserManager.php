@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Enums\Role;
 use App\Models\User;
 use App\Services\UserService;
+use App\Support\LoginIdentifier;
 use App\Support\PasswordPolicy;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -85,13 +86,25 @@ class UserManager extends Component
         $this->showFormModal = true;
     }
 
+    public function setDefaultTemporaryPassword(): void
+    {
+        $this->temporary_password = '12345678';
+        $this->resetErrorBag('temporary_password');
+    }
+
+    public function setDefaultResetPassword(): void
+    {
+        $this->new_temporary_password = '12345678';
+        $this->resetErrorBag('new_temporary_password');
+    }
+
     public function saveUser(UserService $userService): void
     {
-        $this->email = mb_strtolower(trim($this->email));
+        $this->email = LoginIdentifier::normalize($this->email);
 
         $rules = [
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'string', 'email', 'max:190', Rule::unique('users', 'email')->ignore($this->editingUserId)],
+            'email' => LoginIdentifier::rules($this->editingUserId),
             'role' => ['required', Rule::in(array_column(Role::cases(), 'value'))],
         ];
 

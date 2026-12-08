@@ -54,8 +54,8 @@
                         @csrf
 
                         <div>
-                            <label for="email" class="tms-label mb-1.5">Email Address</label>
-                            <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="email" class="tms-input">
+                            <label for="email" class="tms-label mb-1.5">Email / Username</label>
+                            <input id="email" name="email" type="text" value="{{ old('email') }}" required autofocus autocomplete="username" class="tms-input">
                             @error('email')
                                 <p class="mt-1 text-xs text-terracotta-600 dark:text-terracotta-200">{{ $message }}</p>
                             @enderror

@@ -11,7 +11,7 @@
             <div class="grid flex-1 gap-3 sm:grid-cols-3">
                 <div>
                     <label class="tms-label mb-1">Search</label>
-                    <input type="text" wire:model.live.debounce.300ms="search" placeholder="Name or email..." class="tms-input">
+                    <input type="text" wire:model.live.debounce.300ms="search" placeholder="Name, email, or username..." class="tms-input">
                 </div>
 
                 <x-ui.searchable-select
@@ -44,7 +44,7 @@
                 <thead class="bg-canvas-warm/70 dark:bg-charcoal-800/70 text-left text-[11px] font-bold uppercase tracking-wider text-charcoal-500">
                     <tr>
                         <th class="px-4 py-3">Name</th>
-                        <th class="px-4 py-3">Email</th>
+                        <th class="px-4 py-3">Email / Username</th>
                         <th class="px-4 py-3">Role</th>
                         <th class="px-4 py-3">Status</th>
                         <th class="px-4 py-3 text-right">Actions</th>
@@ -112,8 +112,8 @@
                     </div>
 
                     <div>
-                        <label class="tms-label mb-1">Email</label>
-                        <input type="email" wire:model="email" required maxlength="190" class="tms-input">
+                        <label class="tms-label mb-1">Email / Username</label>
+                        <input type="text" wire:model="email" required maxlength="190" placeholder="e.g. prodip or user@kyamch.org" class="tms-input">
                         @error('email') <p class="mt-1 text-xs text-terracotta-600">{{ $message }}</p> @enderror
                     </div>
 
@@ -126,9 +126,23 @@
                     />
 
                     @if(!$editingUserId)
-                        <div>
-                            <label class="tms-label mb-1">Temporary Password (min 8 characters)</label>
-                            <input type="password" wire:model="temporary_password" required class="tms-input">
+                        <div x-data="{ showPwd: false }">
+                            <div class="mb-1 flex items-center justify-between gap-2">
+                                <label class="tms-label mb-0">Temporary Password (min 8 characters)</label>
+                                <button type="button"
+                                        wire:click="setDefaultTemporaryPassword"
+                                        class="rounded-md border border-canvas-border bg-canvas-warm px-2 py-0.5 text-[11px] font-semibold text-forest-700 transition hover:bg-sage-100 dark:border-charcoal-700 dark:bg-charcoal-800 dark:text-sage-200 dark:hover:bg-forest-900/50">
+                                    Set Default Password
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <input :type="showPwd ? 'text' : 'password'" wire:model="temporary_password" required class="tms-input pr-14">
+                                <button type="button"
+                                        @click="showPwd = !showPwd"
+                                        class="absolute inset-y-0 right-0 flex items-center px-3 text-[11px] font-semibold text-charcoal-500 hover:text-charcoal-800 dark:text-charcoal-400 dark:hover:text-canvas"
+                                        x-text="showPwd ? 'Hide' : 'Show'">
+                                </button>
+                            </div>
                             @error('temporary_password') <p class="mt-1 text-xs text-terracotta-600">{{ $message }}</p> @enderror
                         </div>
                     @endif
@@ -154,9 +168,23 @@
                 </p>
 
                 <form wire:submit="resetUserPassword" class="mt-4 space-y-4">
-                    <div>
-                        <label class="tms-label mb-1">New Temporary Password (min 8 characters)</label>
-                        <input type="password" wire:model="new_temporary_password" required class="tms-input">
+                    <div x-data="{ showPwd: false }">
+                        <div class="mb-1 flex items-center justify-between gap-2">
+                            <label class="tms-label mb-0">New Temporary Password (min 8 characters)</label>
+                            <button type="button"
+                                    wire:click="setDefaultResetPassword"
+                                    class="rounded-md border border-canvas-border bg-canvas-warm px-2 py-0.5 text-[11px] font-semibold text-forest-700 transition hover:bg-sage-100 dark:border-charcoal-700 dark:bg-charcoal-800 dark:text-sage-200 dark:hover:bg-forest-900/50">
+                                Set Default Password
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <input :type="showPwd ? 'text' : 'password'" wire:model="new_temporary_password" required class="tms-input pr-14">
+                            <button type="button"
+                                    @click="showPwd = !showPwd"
+                                    class="absolute inset-y-0 right-0 flex items-center px-3 text-[11px] font-semibold text-charcoal-500 hover:text-charcoal-800 dark:text-charcoal-400 dark:hover:text-canvas"
+                                    x-text="showPwd ? 'Hide' : 'Show'">
+                            </button>
+                        </div>
                         @error('new_temporary_password') <p class="mt-1 text-xs text-terracotta-600">{{ $message }}</p> @enderror
                     </div>
 

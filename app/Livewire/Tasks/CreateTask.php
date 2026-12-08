@@ -50,6 +50,17 @@ class CreateTask extends Component
     {
         $this->authorize('create', Task::class);
         $this->creation_token = Str::uuid()->toString();
+        $this->applyDefaultCategory();
+    }
+
+    private function applyDefaultCategory(): void
+    {
+        $defaultCategoryId = TaskCategory::query()
+            ->active()
+            ->whereRaw('LOWER(name) = ?', ['user support'])
+            ->value('id');
+
+        $this->category_id = $defaultCategoryId ? (int) $defaultCategoryId : null;
     }
 
     public function toggleStaff(int $userId): void
@@ -73,7 +84,7 @@ class CreateTask extends Component
             'requester_contact' => ['nullable', 'string', 'max:50'],
             'request_source' => ['required', Rule::in(array_column(RequestSource::cases(), 'value'))],
             'title' => ['required', 'string', 'max:200'],
-            'description' => ['required', 'string', 'max:10000'],
+            'description' => ['nullable', 'string', 'max:10000'],
             'staff_ids' => ['array'],
             'staff_ids.*' => ['integer', Rule::exists('users', 'id')->where('is_active', true)],
             'photos' => ['array', "max:{$maxFiles}"],

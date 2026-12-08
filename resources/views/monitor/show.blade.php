@@ -31,8 +31,8 @@
             --cc-lavender: #A78BFA;
             --cc-orange: #FB923C;
             --cc-rose: #FB7185;
-            --cc-font-head: 'Space Grotesk', 'Manrope', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-            --cc-font-body: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            --cc-font-head: 'Space Grotesk', 'Manrope', 'Plus Jakarta Sans', 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+            --cc-font-body: 'Inter', 'Plus Jakarta Sans', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
             --cc-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
         }
 
