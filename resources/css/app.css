@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --tms-bg: #F6F4EE;
+        --tms-surface: #FCFBF7;
+        --tms-surface-muted: #EFECE3;
+        --tms-border: #E2DDD0;
+        --tms-text: #252B29;
+        --tms-text-muted: #5D6763;
+        --tms-accent: #244C43;
+    }
+
+    .dark {
+        --tms-bg: #161A18;
+        --tms-surface: #1E2421;
+        --tms-surface-muted: #252C29;
+        --tms-border: #303935;
+        --tms-text: #EAE7DF;
+        --tms-text-muted: #A3ABA6;
+        --tms-accent: #5C8A7C;
+    }
+
+    body {
+        background-color: var(--tms-bg);
+        color: var(--tms-text);
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+}
+
+@layer components {
+    .tms-paper-texture {
+        background-image: radial-gradient(rgba(36, 76, 67, 0.055) 1px, transparent 0);
+        background-size: 18px 18px;
+    }
+
+    .dark .tms-paper-texture {
+        background-image: radial-gradient(rgba(220, 230, 216, 0.05) 1px, transparent 0);
+        background-size: 18px 18px;
+    }
+
+    .tms-surface {
+        @apply rounded-xl border border-canvas-border bg-canvas-paper shadow-card dark:border-charcoal-700 dark:bg-charcoal-900;
+    }
+
+    .tms-input {
+        @apply block w-full rounded-lg border border-canvas-border bg-canvas-paper px-3 py-2 text-sm text-charcoal-800 placeholder-charcoal-400 transition focus:border-forest-600 focus:outline-none focus:ring-2 focus:ring-forest-600/20 dark:border-charcoal-700 dark:bg-charcoal-800 dark:text-canvas dark:placeholder-charcoal-400 dark:focus:border-forest-400 dark:focus:ring-forest-400/20;
+    }
+
+    .tms-label {
+        @apply block text-xs font-semibold uppercase tracking-wider text-charcoal-500 dark:text-charcoal-200;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+    .print-full {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+}
