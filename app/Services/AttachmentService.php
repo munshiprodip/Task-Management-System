@@ -9,18 +9,15 @@ use Illuminate\Validation\ValidationException;
 
 class AttachmentService
 {
-    public const ALLOWED_MIMES = [
-        'image/jpeg' => 'jpg',
-        'image/png' => 'png',
-        'image/webp' => 'webp',
-    ];
+    public const ALLOWED_MIMES = ImageOptimizationService::ALLOWED_MIMES;
 
     public function __construct(
-        private readonly SettingService $settings
+        private readonly SettingService $settings,
+        private readonly ImageOptimizationService $optimizer,
     ) {}
 
     /**
-     * Validate, strip EXIF, and store uploaded images privately.
+     * Validate, optimize to WebP, strip EXIF, and store uploaded images privately.
      * Returns array of stored metadata. Cleans up any stored files if an error occurs.
      *
      * @param  array<int, UploadedFile>  $files
@@ -39,7 +36,7 @@ class AttachmentService
             ]);
         }
 
-        $maxMb = (int) $this->settings->get('upload_max_mb', config('tms.default_upload_max_mb', 5));
+        $maxMb = (int) $this->settings->get('upload_max_mb', config('tms.default_upload_max_mb', 10));
         $maxBytes = $maxMb * 1024 * 1024;
         $maxPixels = (int) config('tms.max_image_megapixels', 24) * 1_000_000;
 
@@ -66,46 +63,24 @@ class AttachmentService
                     ]);
                 }
 
-                $finfo = new \finfo(FILEINFO_MIME_TYPE);
-                $mime = (string) $finfo->file($realPath);
+                $optimized = $this->optimizer->optimizeToWebp($realPath, $maxPixels);
 
-                if (! array_key_exists($mime, self::ALLOWED_MIMES)) {
-                    throw ValidationException::withMessages([
-                        'photos' => 'Only JPG, PNG, and WebP images are allowed.',
-                    ]);
-                }
-
-                $imageInfo = @getimagesize($realPath);
-                if ($imageInfo === false || empty($imageInfo[0]) || empty($imageInfo[1])) {
-                    throw ValidationException::withMessages([
-                        'photos' => 'The uploaded file is not a valid image.',
-                    ]);
-                }
-
-                $width = (int) $imageInfo[0];
-                $height = (int) $imageInfo[1];
-                if (($width * $height) > $maxPixels) {
-                    throw ValidationException::withMessages([
-                        'photos' => 'Image dimensions exceed the maximum allowed resolution (24 MP).',
-                    ]);
-                }
-
-                $reencodedBytes = $this->reencodeWithoutExif($realPath, $mime);
-                $ext = self::ALLOWED_MIMES[$mime];
-                $relativePath = "tasks/{$taskId}/".Str::uuid()->toString().".{$ext}";
-
-                $ok = Storage::disk('private')->put($relativePath, $reencodedBytes);
+                $relativePath = "tasks/{$taskId}/".Str::uuid()->toString().'.webp';
+                $ok = Storage::disk('private')->put($relativePath, $optimized['bytes']);
                 if (! $ok) {
                     throw new \RuntimeException('Failed to write attachment to private storage.');
                 }
 
+                $baseName = pathinfo(basename($file->getClientOriginalName()), PATHINFO_FILENAME) ?: 'photo';
+                $cleanOriginal = Str::limit($baseName, 240, '').'.webp';
+
                 $stored[] = [
                     'disk' => 'private',
                     'path' => $relativePath,
-                    'original_name' => Str::limit(basename($file->getClientOriginalName()), 255, ''),
-                    'mime_type' => $mime,
-                    'size_bytes' => strlen($reencodedBytes),
-                    'sha256' => hash('sha256', $reencodedBytes),
+                    'original_name' => $cleanOriginal,
+                    'mime_type' => $optimized['mime_type'],
+                    'size_bytes' => $optimized['size_bytes'],
+                    'sha256' => $optimized['sha256'],
                 ];
             }
         } catch (\Throwable $e) {
@@ -123,57 +98,5 @@ class AttachmentService
                 Storage::disk($disk)->delete($path);
             }
         }
-    }
-
-    private function reencodeWithoutExif(string $realPath, string $mime): string
-    {
-        $image = match ($mime) {
-            'image/jpeg' => @imagecreatefromjpeg($realPath),
-            'image/png' => @imagecreatefrompng($realPath),
-            'image/webp' => @imagecreatefromwebp($realPath),
-            default => false,
-        };
-
-        if (! $image) {
-            throw ValidationException::withMessages([
-                'photos' => 'The uploaded image could not be decoded.',
-            ]);
-        }
-
-        if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
-            $exif = @exif_read_data($realPath);
-            $orientation = (int) ($exif['Orientation'] ?? 1);
-            $image = $this->applyExifOrientation($image, $orientation);
-        }
-
-        if ($mime === 'image/png') {
-            imagealphablending($image, false);
-            imagesavealpha($image, true);
-        }
-
-        ob_start();
-        $encoded = match ($mime) {
-            'image/jpeg' => imagejpeg($image, null, 88),
-            'image/png' => imagepng($image, null, 6),
-            'image/webp' => imagewebp($image, null, 85),
-        };
-        $bytes = ob_get_clean();
-        imagedestroy($image);
-
-        if (! $encoded || $bytes === false || $bytes === '') {
-            throw new \RuntimeException('Failed to process uploaded image.');
-        }
-
-        return $bytes;
-    }
-
-    private function applyExifOrientation(\GdImage $image, int $orientation): \GdImage
-    {
-        return match ($orientation) {
-            3 => imagerotate($image, 180, 0) ?: $image,
-            6 => imagerotate($image, -90, 0) ?: $image,
-            8 => imagerotate($image, 90, 0) ?: $image,
-            default => $image,
-        };
     }
 }

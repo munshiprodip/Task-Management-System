@@ -1,5 +1,6 @@
 import './bootstrap';
 import { registerBilingualInput } from './components/bilingual-input';
+import { registerPhotoAttachment } from './components/photo-attachment';
 
 function registerTmsAlpineComponents() {
     if (!window.Alpine || window.__tmsAlpineRegistered) {
@@ -8,6 +9,7 @@ function registerTmsAlpineComponents() {
     window.__tmsAlpineRegistered = true;
 
     registerBilingualInput(window.Alpine);
+    registerPhotoAttachment(window.Alpine);
 
     window.Alpine.data('tmsSearchableSelect', ($wire) => ({
         open: false,

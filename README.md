@@ -280,9 +280,13 @@ On the production Linux server, add a cron entry under the application service u
 1. **System Requirements:** Ubuntu LTS, Nginx, PHP 8.2+ FPM (`php8.2-fpm`, `php8.2-mysql`, `php8.2-sqlite3`, `php8.2-gd`, `php8.2-mbstring`, `php8.2-xml`, `php8.2-curl`, `php8.2-zip`), MySQL 8+, Node.js, Composer.
 2. **Application Directory:** Deploy to `/var/www/kyamch-tms` owned by `www-data:www-data`.
 3. **Permissions:** Grant write access only to `storage/` and `bootstrap/cache/` (`750` / `640`, never `777`).
-4. **Nginx Root:** Point `root` to `/var/www/kyamch-tms/public`. Do **not** run `php artisan storage:link` for task photos; task attachments live in `storage/app/private/`.
-5. **HTTPS & Firewall:** Terminate TLS using KYAMCH's trusted certificate and restrict access to the internal hospital network / VPN.
-6. **Initial Provisioning:**
+4. **Nginx Root & Livewire:** Point `root` to `/var/www/kyamch-tms/public` (or CloudPanel site `public/`). Do **not** run `php artisan storage:link` for task photos; task attachments live in `storage/app/private/`. In CloudPanel Nginx, ensure `/livewire/livewire.js` is proxied in the `443` block and passed to `index.php` in the `8080` block above any static `.js` rule.
+5. **CloudPanel PHP & Nginx Photo Upload Limits:**
+   - Verify PHP GD with WebP support (`php -m | grep gd` and `php -r "var_dump(function_exists('imagewebp'));"`).
+   - Recommended PHP settings in CloudPanel: `upload_max_filesize = 12M`, `post_max_size = 64M`, `memory_limit = 256M`, `max_file_uploads = 10`.
+   - Recommended Nginx setting: `client_max_body_size 64M;` (accommodates up to 5 × 10 MB fallback uploads before WebP optimization).
+6. **HTTPS & Camera Permissions:** Terminate TLS with a valid trusted certificate for `https://task-management.kyamch.org` so `MediaDevices.getUserMedia()` works without browser warnings. Ensure Nginx does not send `Permissions-Policy: camera=()` (use `camera=(self)` if restricting origins; microphone is never requested). Restrict access to the internal hospital network / VPN.
+7. **Initial Provisioning:**
    ```bash
    composer install --no-dev --optimize-autoloader
    npm ci && npm run build

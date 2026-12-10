@@ -33,6 +33,8 @@ class TaskDetail extends Component
     // Comment & Photos
     public string $commentBody = '';
 
+    public array $resolvePhotos = [];
+
     public array $photos = [];
 
     // Workflow modals/inputs
@@ -107,15 +109,27 @@ class TaskDetail extends Component
         }
     }
 
-    public function resolveTask(TaskService $taskService): void
+    public function resolveTask(TaskService $taskService, SettingService $settings): void
     {
-        $this->validate(['resolveNote' => ['required', 'string', 'max:10000']]);
+        $maxMb = (int) $settings->get('upload_max_mb', config('tms.default_upload_max_mb', 10));
+        $maxFiles = (int) config('tms.max_attachments_per_upload', 5);
+
+        $this->validate([
+            'resolveNote' => ['required', 'string', 'max:10000'],
+            'resolvePhotos' => ['array', "max:{$maxFiles}"],
+            'resolvePhotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:'.($maxMb * 1024)],
+        ]);
         $task = $this->loadTask();
 
         try {
             $updated = $taskService->resolveTask($task, $this->resolveNote, $this->lockVersion, Auth::user());
+            if (count($this->resolvePhotos) > 0) {
+                $taskService->addCommentAndAttachments($updated, null, $this->resolvePhotos, Auth::user());
+            }
             $this->lockVersion = $updated->lock_version;
             $this->resolveNote = '';
+            $this->resolvePhotos = [];
+            $this->dispatch('tms-photos-reset', prop: 'resolvePhotos');
             session()->flash('status', 'Task marked Resolved and owner notified.');
         } catch (ValidationException $e) {
             $this->flashValidationError($e);
@@ -296,6 +310,7 @@ class TaskDetail extends Component
         try {
             $taskService->addCommentAndAttachments($task, $this->commentBody, $this->photos, Auth::user());
             $this->reset(['commentBody', 'photos']);
+            $this->dispatch('tms-photos-reset', prop: 'photos');
             session()->flash('status', 'Update posted.');
         } catch (ValidationException $e) {
             $this->flashValidationError($e);

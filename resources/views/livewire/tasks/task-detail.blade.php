@@ -90,6 +90,13 @@
                                 placeholder="Describe what was done to resolve the work..."
                                 :error="$errors->first('resolveNote')"
                             />
+                            <x-ui.photo-attachment
+                                wire:model="resolvePhotos"
+                                label="Resolution Photos"
+                                :max-files="(int) config('tms.max_attachments_per_upload', 5)"
+                                :max-mb="(int) app(\App\Services\SettingService::class)->get('upload_max_mb', config('tms.default_upload_max_mb', 10))"
+                                :error="$errors->first('resolvePhotos') ?: $errors->first('resolvePhotos.*')"
+                            />
                             <x-ui.button type="submit" variant="primary" size="lg" wire:loading.attr="disabled" class="w-full sm:w-auto">
                                 Mark as Resolved
                             </x-ui.button>
@@ -281,12 +288,13 @@
                             :error="$errors->first('commentBody')"
                         />
 
-                        <div>
-                            <input type="file" wire:model="photos" multiple accept="image/jpeg,image/png,image/webp"
-                                   class="block w-full text-xs text-charcoal-600 dark:text-charcoal-300 file:mr-3 file:rounded-lg file:border file:border-canvas-border file:bg-canvas-warm file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-charcoal-800 dark:file:border-charcoal-700 dark:file:bg-charcoal-800 dark:file:text-canvas">
-                            @error('photos') <p class="text-xs text-terracotta-600">{{ $message }}</p> @enderror
-                            @error('photos.*') <p class="text-xs text-terracotta-600">{{ $message }}</p> @enderror
-                        </div>
+                        <x-ui.photo-attachment
+                            wire:model="photos"
+                            label="Attach Photos"
+                            :max-files="(int) config('tms.max_attachments_per_upload', 5)"
+                            :max-mb="(int) app(\App\Services\SettingService::class)->get('upload_max_mb', config('tms.default_upload_max_mb', 10))"
+                            :error="$errors->first('photos') ?: $errors->first('photos.*')"
+                        />
 
                         <x-ui.button type="submit" variant="primary" size="md" wire:loading.attr="disabled">
                             Post Update

@@ -101,11 +101,13 @@
             </div>
 
             <div class="mt-4">
-                <label for="photos" class="tms-label mb-1">Attach Photos (optional, max 5 files, JPG/PNG/WebP, up to {{ $uploadMaxMb }} MB)</label>
-                <input id="photos" type="file" wire:model="photos" multiple accept="image/jpeg,image/png,image/webp"
-                       class="mt-1 block w-full text-xs text-charcoal-600 dark:text-charcoal-300 file:mr-3 file:rounded-lg file:border file:border-canvas-border file:bg-canvas-warm file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-charcoal-800 hover:file:bg-sage-100 dark:file:border-charcoal-700 dark:file:bg-charcoal-800 dark:file:text-canvas">
-                @error('photos') <p class="mt-1 text-xs text-terracotta-600">{{ $message }}</p> @enderror
-                @error('photos.*') <p class="mt-1 text-xs text-terracotta-600">{{ $message }}</p> @enderror
+                <x-ui.photo-attachment
+                    wire:model="photos"
+                    label="Attach Photos"
+                    :max-files="(int) config('tms.max_attachments_per_upload', 5)"
+                    :max-mb="$uploadMaxMb"
+                    :error="$errors->first('photos') ?: $errors->first('photos.*')"
+                />
             </div>
         </div>
 
