@@ -78,11 +78,12 @@ class Dashboard extends Component
         $awaitingVerification = collect();
         $pendingReassignments = collect();
         $upcomingSchedules = collect();
+        $myCreatedTasks = collect();
 
         if ($user->canAssignTasks()) {
             $awaitingVerification = Task::query()
                 ->where('status', TaskStatus::Resolved->value)
-                ->when(! $user->isAdmin(), fn ($q) => $q->where('assigned_by', $user->id))
+                ->when(! $user->isAdmin(), fn ($q) => $q->where(fn ($sub) => $sub->where('assigned_by', $user->id)->orWhereNull('assigned_by')))
                 ->with(['department', 'resolver'])
                 ->orderBy('resolved_at')
                 ->limit(4)
@@ -90,7 +91,7 @@ class Dashboard extends Component
 
             $pendingReassignments = ReassignmentRequest::query()
                 ->where('status', ReassignmentStatus::Pending->value)
-                ->when(! $user->isAdmin(), fn ($q) => $q->whereHas('task', fn ($t) => $t->where('assigned_by', $user->id)))
+                ->when(! $user->isAdmin(), fn ($q) => $q->whereHas('task', fn ($t) => $t->where('assigned_by', $user->id)->orWhereNull('assigned_by')))
                 ->with(['task', 'requester'])
                 ->orderBy('created_at')
                 ->limit(4)
@@ -103,6 +104,13 @@ class Dashboard extends Component
                 ->orderBy('next_run_at')
                 ->limit(4)
                 ->get();
+        } elseif ($user->isReceptionist()) {
+            $myCreatedTasks = Task::query()
+                ->where('created_by', $user->id)
+                ->with(['department', 'category'])
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get();
         }
 
         return view('livewire.dashboard', [
@@ -110,6 +118,7 @@ class Dashboard extends Component
             'counts' => $counts,
             'queueCount' => $queueCount,
             'myAssignedTasks' => $myAssignedTasks,
+            'myCreatedTasks' => $myCreatedTasks,
             'recentActivities' => $recentActivities,
             'awaitingVerification' => $awaitingVerification,
             'pendingReassignments' => $pendingReassignments,

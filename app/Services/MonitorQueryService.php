@@ -144,7 +144,7 @@ class MonitorQueryService
                     'task_no' => $t->task_no,
                     'title' => $t->title,
                     'resolved_by' => $t->resolver?->name ?? '—',
-                    'owner' => $t->owner?->name ?? '—',
+                    'owner' => $t->owner?->name ?? 'Awaiting Assigner',
                 ])
                 ->all();
         }

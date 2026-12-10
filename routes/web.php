@@ -64,9 +64,12 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/task-queue', TaskQueue::class)->name('task-queue.index');
         Route::get('/my-tasks', MyTaskList::class)->name('my-tasks.index');
 
-        Route::middleware('role:admin,assigner')->group(function () {
+        Route::middleware('role:admin,assigner,receptionist')->group(function () {
             Route::get('/tasks', TaskList::class)->name('tasks.index');
             Route::get('/tasks/create', CreateTask::class)->name('tasks.create');
+        });
+
+        Route::middleware('role:admin,assigner')->group(function () {
             Route::get('/queues/verification', VerificationQueue::class)->name('queues.verification');
             Route::get('/queues/reassignments', ReassignmentQueue::class)->name('queues.reassignments');
             Route::get('/schedules', ScheduleManager::class)->name('schedules.index');

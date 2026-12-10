@@ -106,7 +106,7 @@ class UserService
 
         // Check task obligations if tasks table exists
         if (Schema::hasTable('tasks')) {
-            $isLosingOwnershipRole = $changingRoleTo === Role::Staff || $changingRoleTo === null;
+            $isLosingOwnershipRole = $changingRoleTo === null || ! in_array($changingRoleTo, [Role::Admin, Role::Assigner], true);
 
             if ($isLosingOwnershipRole) {
                 $ownedNonterminal = DB::table('tasks')
@@ -152,7 +152,7 @@ class UserService
 
         // Check schedule obligations if task_schedules table exists
         if (Schema::hasTable('task_schedules')) {
-            $isLosingOwnershipRole = $changingRoleTo === Role::Staff || $changingRoleTo === null;
+            $isLosingOwnershipRole = $changingRoleTo === null || ! in_array($changingRoleTo, [Role::Admin, Role::Assigner], true);
 
             if ($isLosingOwnershipRole) {
                 $ownedEnabledSchedules = DB::table('task_schedules')

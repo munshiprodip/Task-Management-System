@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\CommentKind;
 use App\Enums\ReassignmentStatus;
 use App\Enums\RequestSource;
+use App\Enums\Role;
 use App\Enums\TaskStatus;
 use App\Models\Department;
 use App\Models\ReassignmentRequest;
@@ -55,6 +56,10 @@ class TaskService
         }
 
         $staffIds = $normalized['staff_ids'];
+        if (! $actor->canAssignTasks() && count($staffIds) > 0) {
+            throw new AuthorizationException('You are not authorized to assign users to tasks.');
+        }
+
         $this->validateMastersAndStaff(
             $normalized['category_id'],
             $normalized['department_id'],
@@ -82,7 +87,7 @@ class TaskService
                 $task->status = $status;
                 $task->lock_version = 0;
                 $task->created_by = $actor->id;
-                $task->assigned_by = $actor->id;
+                $task->assigned_by = $actor->canAssignTasks() ? $actor->id : null;
                 $task->save();
 
                 $task->task_no = $this->buildTaskNumber($task->id, $now);
@@ -124,6 +129,16 @@ class TaskService
                             'original_name' => $attachment->original_name,
                         ], $now);
                     }
+                }
+
+                if ($task->assigned_by === null) {
+                    $this->notifyAssignersAndAdmins(
+                        $task,
+                        'task_unassigned_created',
+                        "New task {$task->task_no} created by {$actor->name} requires assignment.",
+                        "unassigned_created:{$task->id}",
+                        $actor->id
+                    );
                 }
 
                 return $task;
@@ -173,13 +188,19 @@ class TaskService
                 }
             }
 
-            if (count($changes) > 0) {
+            if ($locked->assigned_by === null && $actor->canAssignTasks()) {
+                $locked->assigned_by = $actor->id;
+            }
+
+            if (count($changes) > 0 || $locked->isDirty('assigned_by')) {
                 $locked->lock_version++;
                 $locked->save();
 
-                $this->recordActivity($locked->id, $actor->id, 'details_updated', null, null, [
-                    'changes' => $changes,
-                ], CarbonImmutable::now('UTC'));
+                if (count($changes) > 0) {
+                    $this->recordActivity($locked->id, $actor->id, 'details_updated', null, null, [
+                        'changes' => $changes,
+                    ], CarbonImmutable::now('UTC'));
+                }
             }
 
             return $locked;
@@ -198,6 +219,11 @@ class TaskService
             }
 
             $this->validateStaffIds($staffIds);
+
+            if ($locked->assigned_by === null && $actor->canAssignTasks()) {
+                $locked->assigned_by = $actor->id;
+                $locked->save();
+            }
 
             if ($locked->status === TaskStatus::InProgress && count($staffIds) === 0) {
                 throw ValidationException::withMessages([
@@ -336,7 +362,7 @@ class TaskService
                 'comment_id' => $comment->id,
             ], $now);
 
-            $owner = User::find($locked->assigned_by);
+            $owner = $locked->assigned_by ? User::find($locked->assigned_by) : null;
             if ($owner && $owner->is_active) {
                 $owner->notify(new TaskEventNotification(
                     eventType: 'task_resolved',
@@ -345,6 +371,14 @@ class TaskService
                     taskNo: $locked->task_no,
                     actionKey: "resolved:{$locked->id}:{$locked->lock_version}"
                 ));
+            } elseif ($locked->assigned_by === null) {
+                $this->notifyAssignersAndAdmins(
+                    $locked,
+                    'task_resolved',
+                    "Task {$locked->task_no} was resolved by {$actor->name} and awaits verification.",
+                    "resolved:{$locked->id}:{$locked->lock_version}",
+                    $actor->id
+                );
             }
 
             return $locked;
@@ -364,6 +398,9 @@ class TaskService
 
             $now = CarbonImmutable::now('UTC');
             $from = $locked->status->value;
+            if ($locked->assigned_by === null && $actor->canAssignTasks()) {
+                $locked->assigned_by = $actor->id;
+            }
             $locked->status = TaskStatus::Completed;
             $locked->completed_by = $actor->id;
             $locked->completed_at = $now;
@@ -409,6 +446,9 @@ class TaskService
             $this->ensureActiveEligibleStaffOnReopenOrReturn($locked, $replacementStaffIds, $actor, $now);
 
             $from = $locked->status->value;
+            if ($locked->assigned_by === null && $actor->canAssignTasks()) {
+                $locked->assigned_by = $actor->id;
+            }
             $locked->status = TaskStatus::InProgress;
             $locked->resolved_by = null;
             $locked->resolved_at = null;
@@ -451,6 +491,9 @@ class TaskService
             $this->ensureActiveEligibleStaffOnReopenOrReturn($locked, $replacementStaffIds, $actor, $now);
 
             $from = $locked->status->value;
+            if ($locked->assigned_by === null && $actor->canAssignTasks()) {
+                $locked->assigned_by = $actor->id;
+            }
             $locked->status = TaskStatus::InProgress;
             $locked->resolved_by = null;
             $locked->resolved_at = null;
@@ -491,6 +534,9 @@ class TaskService
 
             $now = CarbonImmutable::now('UTC');
             $from = $locked->status->value;
+            if ($locked->assigned_by === null && $actor->canAssignTasks()) {
+                $locked->assigned_by = $actor->id;
+            }
             $locked->status = TaskStatus::Cancelled;
             $locked->lock_version++;
             $locked->save();
@@ -609,7 +655,7 @@ class TaskService
                 'user_name' => $lockedActor->name,
             ], $now);
 
-            $owner = User::find($locked->assigned_by);
+            $owner = $locked->assigned_by ? User::find($locked->assigned_by) : null;
             if ($owner && $owner->is_active && $owner->id !== $lockedActor->id) {
                 $owner->notify(new TaskEventNotification(
                     eventType: 'task_claimed',
@@ -788,6 +834,25 @@ class TaskService
                 'decision_note' => $note,
                 'updated_at' => $now,
             ]);
+    }
+
+    private function notifyAssignersAndAdmins(Task $task, string $eventType, string $message, string $actionKey, ?int $excludeUserId = null): void
+    {
+        $recipients = User::query()
+            ->where('is_active', true)
+            ->whereIn('role', [Role::Admin->value, Role::Assigner->value])
+            ->when($excludeUserId !== null, fn ($q) => $q->where('id', '!=', $excludeUserId))
+            ->get();
+
+        foreach ($recipients as $recipient) {
+            $recipient->notify(new TaskEventNotification(
+                eventType: $eventType,
+                message: $message,
+                taskId: $task->id,
+                taskNo: $task->task_no,
+                actionKey: "{$actionKey}:{$recipient->id}"
+            ));
+        }
     }
 
     private function notifyActiveMembers(Task $task, string $eventType, string $message, string $actionKey): void

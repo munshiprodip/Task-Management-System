@@ -140,7 +140,7 @@ class ReportQueryService
     {
         $query = ReassignmentRequest::query()
             ->with(['task.department', 'requester', 'decider'])
-            ->when(! $user->isAdmin(), fn ($q) => $q->whereHas('task', fn ($t) => $t->where('assigned_by', $user->id)));
+            ->when(! $user->isAdmin(), fn ($q) => $q->whereHas('task', fn ($t) => $t->where('assigned_by', $user->id)->orWhereNull('assigned_by')));
 
         if (! empty($filters['dateFrom'])) {
             $query->where('created_at', '>=', DateHelper::localStartOfDayUtc($filters['dateFrom']));

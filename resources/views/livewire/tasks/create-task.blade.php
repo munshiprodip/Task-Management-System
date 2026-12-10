@@ -111,30 +111,37 @@
             </div>
         </div>
 
-        {{-- Section 3: Assignment --}}
-        <div class="tms-surface p-5 sm:p-6">
-            <div class="border-b border-canvas-border pb-3 dark:border-charcoal-700">
-                <h2 class="font-display text-base font-semibold text-charcoal-900 dark:text-canvas">3. User Assignment</h2>
-                <p class="text-xs text-charcoal-500 dark:text-charcoal-400">Assign one or more active users of any role, or leave empty to place in the Common Task Queue.</p>
-            </div>
-
-            <div class="mt-4">
-                <x-ui.searchable-multi-select
-                    wire:model.live="staff_ids"
-                    label="Assign Users"
-                    placeholder="Select one or more users (optional)..."
-                    :options="$userOptions"
-                    :error="$errors->first('staff_ids') ?: $errors->first('staff_ids.*')"
-                />
-            </div>
-
-            @if(count($staff_ids) === 0)
-                <div class="mt-3 flex items-center gap-2 rounded-lg border border-gold-200 bg-gold-50/60 px-3 py-2 text-xs text-gold-700 dark:border-gold-700/40 dark:bg-gold-700/15 dark:text-gold-200">
-                    <span class="h-2 w-2 rounded-full bg-gold-500"></span>
-                    <span>No users selected — this task will be saved as <strong>Open</strong> and placed in the <strong>Common Task Queue</strong>.</span>
+        @if($canAssignTasks)
+            {{-- Section 3: Assignment --}}
+            <div class="tms-surface p-5 sm:p-6">
+                <div class="border-b border-canvas-border pb-3 dark:border-charcoal-700">
+                    <h2 class="font-display text-base font-semibold text-charcoal-900 dark:text-canvas">3. User Assignment</h2>
+                    <p class="text-xs text-charcoal-500 dark:text-charcoal-400">Assign one or more active users of any role, or leave empty to place in the Common Task Queue.</p>
                 </div>
-            @endif
-        </div>
+
+                <div class="mt-4">
+                    <x-ui.searchable-multi-select
+                        wire:model.live="staff_ids"
+                        label="Assign Users"
+                        placeholder="Select one or more users (optional)..."
+                        :options="$userOptions"
+                        :error="$errors->first('staff_ids') ?: $errors->first('staff_ids.*')"
+                    />
+                </div>
+
+                @if(count($staff_ids) === 0)
+                    <div class="mt-3 flex items-center gap-2 rounded-lg border border-gold-200 bg-gold-50/60 px-3 py-2 text-xs text-gold-700 dark:border-gold-700/40 dark:bg-gold-700/15 dark:text-gold-200">
+                        <span class="h-2 w-2 rounded-full bg-gold-500"></span>
+                        <span>No users selected — this task will be saved as <strong>Open</strong> and placed in the <strong>Common Task Queue</strong>.</span>
+                    </div>
+                @endif
+            </div>
+        @else
+            <div class="flex items-center gap-2 rounded-xl border border-gold-200 bg-gold-50/60 px-4 py-3 text-xs text-gold-700 dark:border-gold-700/40 dark:bg-gold-700/15 dark:text-gold-200">
+                <span class="h-2 w-2 shrink-0 rounded-full bg-gold-500"></span>
+                <span>This task will be saved as <strong>Open</strong> and placed in the <strong>Common Task Queue</strong> for assignment.</span>
+            </div>
+        @endif
 
         <div class="flex items-center justify-end gap-3">
             <a href="{{ route('tasks.index') }}" class="rounded-lg border border-canvas-border bg-canvas-paper px-4 py-2 text-sm font-semibold text-charcoal-700 hover:bg-canvas-warm dark:border-charcoal-700 dark:bg-charcoal-800 dark:text-charcoal-200">
@@ -142,7 +149,11 @@
             </a>
             <x-ui.button type="submit" variant="primary" size="lg" wire:loading.attr="disabled">
                 <span wire:loading.remove wire:target="submit">
-                    {{ count($staff_ids) > 0 ? 'Create & Assign Task' : 'Create Open Task' }}
+                    @if(!$canAssignTasks)
+                        Create Task
+                    @else
+                        {{ count($staff_ids) > 0 ? 'Create & Assign Task' : 'Create Open Task' }}
+                    @endif
                 </span>
                 <span wire:loading wire:target="submit">Saving...</span>
             </x-ui.button>

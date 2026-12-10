@@ -13,12 +13,12 @@
     if ($user && $user->canAssignTasks()) {
         $navVerifyCount = \App\Models\Task::query()
             ->where('status', \App\Enums\TaskStatus::Resolved->value)
-            ->when(! $user->isAdmin(), fn ($q) => $q->where('assigned_by', $user->id))
+            ->when(! $user->isAdmin(), fn ($q) => $q->where(fn ($sub) => $sub->where('assigned_by', $user->id)->orWhereNull('assigned_by')))
             ->count();
 
         $navReassignCount = \App\Models\ReassignmentRequest::query()
             ->where('status', \App\Enums\ReassignmentStatus::Pending->value)
-            ->when(! $user->isAdmin(), fn ($q) => $q->whereHas('task', fn ($t) => $t->where('assigned_by', $user->id)))
+            ->when(! $user->isAdmin(), fn ($q) => $q->whereHas('task', fn ($t) => $t->where('assigned_by', $user->id)->orWhereNull('assigned_by')))
             ->count();
     }
 @endphp
@@ -142,7 +142,7 @@
                     </span>
                 </a>
 
-                @if($user && $user->canAssignTasks())
+                @if($user && $user->canCreateTasks())
                     <div x-show="!sidebarCollapsed || mobileDrawerOpen" class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-charcoal-400">
                         Operations
                     </div>
@@ -152,10 +152,13 @@
                         <span x-show="!sidebarCollapsed || mobileDrawerOpen" class="truncate">Create Task</span>
                     </a>
 
-                    <a href="{{ route('tasks.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition {{ $navLink('tasks.index', 'tasks.index') }}" title="All Tasks">
+                    <a href="{{ route('tasks.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition {{ $navLink('tasks.index', 'tasks.index') }}" title="{{ $user->isReceptionist() ? 'My Created Tasks' : 'All Tasks' }}">
                         <svg class="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
-                        <span x-show="!sidebarCollapsed || mobileDrawerOpen" class="truncate">All Tasks</span>
+                        <span x-show="!sidebarCollapsed || mobileDrawerOpen" class="truncate">{{ $user->isReceptionist() ? 'My Created Tasks' : 'All Tasks' }}</span>
                     </a>
+                @endif
+
+                @if($user && $user->canAssignTasks())
 
                     <a href="{{ route('queues.verification') }}" class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 transition {{ $navLink('queues.verification') }}" title="Verification Queue">
                         <span class="flex items-center gap-3 min-w-0">
@@ -258,7 +261,7 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    @if($user && $user->canAssignTasks() && !request()->routeIs('tasks.create'))
+                    @if($user && $user->canCreateTasks() && !request()->routeIs('tasks.create'))
                         <a href="{{ route('tasks.create') }}"
                            class="hidden items-center gap-1.5 rounded-lg bg-forest-600 px-3 py-1.5 text-xs font-semibold text-canvas-paper shadow-sm transition hover:bg-forest-700 sm:inline-flex dark:bg-forest-500 dark:hover:bg-forest-600">
                             <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.25" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>

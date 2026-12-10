@@ -79,7 +79,7 @@
                 @can('resolve', $task)
                     <div class="tms-surface p-5">
                         <h3 class="font-display text-base font-semibold text-charcoal-900 dark:text-canvas">Resolve Task</h3>
-                        <p class="mt-0.5 text-xs text-charcoal-500 dark:text-charcoal-400">Record a clear resolution summary for verification by {{ $task->owner?->name }}.</p>
+                        <p class="mt-0.5 text-xs text-charcoal-500 dark:text-charcoal-400">Record a clear resolution summary for verification by {{ $task->owner?->name ?? 'an authorized assigner or admin' }}.</p>
                         <form wire:submit="resolveTask" class="mt-3 space-y-3">
                             <x-bilingual-textarea
                                 wire:model="resolveNote"
@@ -398,7 +398,7 @@
                     <dl class="mt-3 space-y-2.5 text-xs">
                         <div>
                             <dt class="text-charcoal-500 dark:text-charcoal-400">Responsible Assigner</dt>
-                            <dd class="mt-0.5 font-semibold text-charcoal-900 dark:text-canvas">{{ $task->owner?->name }}</dd>
+                            <dd class="mt-0.5 font-semibold text-charcoal-900 dark:text-canvas">{{ $task->owner?->name ?? 'Unassigned (Awaiting Assigner)' }}</dd>
                         </div>
                         <div>
                             <dt class="text-charcoal-500 dark:text-charcoal-400">Created</dt>

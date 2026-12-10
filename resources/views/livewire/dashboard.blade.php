@@ -6,7 +6,7 @@
                 Good {{ \App\Support\DateHelper::toLocal(now())->hour < 12 ? 'morning' : (\App\Support\DateHelper::toLocal(now())->hour < 17 ? 'afternoon' : 'evening') }}, {{ $user->name }}
             </h2>
             <p class="text-xs text-charcoal-500 dark:text-charcoal-400">
-                {{ $user->canAssignTasks() ? 'Hospital-wide work register' : 'Your assigned work & open queue' }}
+                {{ $user->canAssignTasks() ? 'Hospital-wide work register' : ($user->isReceptionist() ? 'Submitted requests, assigned work & open queue' : 'Your assigned work & open queue') }}
                 &middot; {{ ($dateFrom || $dateTo) ? 'Filtered by creation date (Asia/Dhaka)' : 'All dates' }}
             </p>
         </div>
@@ -35,6 +35,8 @@
                 </div>
                 @if($user->canAssignTasks())
                     <a href="{{ route('tasks.index') }}" class="text-xs font-semibold text-forest-700 hover:underline dark:text-sage-200">All Tasks &rarr;</a>
+                @elseif($user->isReceptionist())
+                    <a href="{{ route('tasks.index') }}" class="text-xs font-semibold text-forest-700 hover:underline dark:text-sage-200">My Created Tasks &rarr;</a>
                 @endif
             </div>
 
@@ -92,7 +94,7 @@
                 <a href="{{ route('my-tasks.index') }}" class="rounded-lg bg-forest-700/80 px-3 py-1.5 font-medium text-canvas-paper hover:bg-forest-800">
                     My Tasks ({{ $myAssignedTasks->count() }})
                 </a>
-                @if($user->canAssignTasks())
+                @if($user->canCreateTasks())
                     <a href="{{ route('tasks.create') }}" class="rounded-lg bg-canvas-paper/15 px-3 py-1.5 font-medium text-canvas-paper hover:bg-canvas-paper/25">
                         + Record Request
                     </a>
@@ -156,6 +158,34 @@
                         </a>
                     @empty
                         <p class="py-4 text-center text-xs text-charcoal-400">No pending reassignment requests.</p>
+                    @endforelse
+                </div>
+            </div>
+        @endif
+
+        {{-- My Created Tasks (Receptionist) --}}
+        @if($user->isReceptionist())
+            <div class="lg:col-span-12 tms-surface p-5">
+                <div class="flex items-center justify-between border-b border-canvas-border pb-3 dark:border-charcoal-700">
+                    <div>
+                        <h3 class="font-display text-base font-semibold text-charcoal-900 dark:text-canvas">My Created Tasks</h3>
+                        <p class="text-[11px] text-charcoal-500 dark:text-charcoal-400">Latest requests you logged and their current status</p>
+                    </div>
+                    <a href="{{ route('tasks.index') }}" class="text-xs font-semibold text-forest-700 hover:underline dark:text-sage-200">View all &rarr;</a>
+                </div>
+                <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                    @forelse($myCreatedTasks as $ct)
+                        <a href="{{ route('tasks.show', $ct) }}"
+                           class="block rounded-lg border border-canvas-border/70 bg-canvas/50 px-3 py-2.5 transition hover:border-forest-500 dark:border-charcoal-700 dark:bg-charcoal-800/50">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono text-[11px] font-bold text-forest-700 dark:text-sage-200">{{ $ct->task_no }}</span>
+                                <x-ui.status-badge :status="$ct->status" />
+                            </div>
+                            <div class="mt-1 truncate text-xs font-semibold text-charcoal-900 dark:text-canvas">{{ $ct->title }}</div>
+                            <div class="mt-0.5 text-[11px] text-charcoal-500 dark:text-charcoal-400">{{ $ct->department?->name }}</div>
+                        </a>
+                    @empty
+                        <p class="col-span-full py-4 text-center text-xs text-charcoal-400">You have not created any tasks yet.</p>
                     @endforelse
                 </div>
             </div>

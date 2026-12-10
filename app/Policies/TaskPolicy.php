@@ -23,12 +23,16 @@ class TaskPolicy
             return true;
         }
 
+        if ($user->isReceptionist() && $task->created_by === $user->id) {
+            return true;
+        }
+
         return $task->hasActiveAssignee($user->id);
     }
 
     public function create(User $user): bool
     {
-        return $user->is_active && $user->canAssignTasks();
+        return $user->is_active && $user->canCreateTasks();
     }
 
     public function update(User $user, Task $task): bool
@@ -116,6 +120,6 @@ class TaskPolicy
             return false;
         }
 
-        return $user->isAdmin() || ($user->isAssigner() && $task->isOwnedBy($user));
+        return $user->isAdmin() || ($user->isAssigner() && ($task->isOwnedBy($user) || $task->assigned_by === null));
     }
 }

@@ -104,6 +104,12 @@ class Task extends Model
             return $query;
         }
 
+        if ($user->isReceptionist()) {
+            return $query->where(fn (Builder $q) => $q
+                ->where('created_by', $user->id)
+                ->orWhereHas('activeAssignments', fn (Builder $a) => $a->where('user_id', $user->id)));
+        }
+
         return $query->whereHas('activeAssignments', fn (Builder $q) => $q->where('user_id', $user->id));
     }
 

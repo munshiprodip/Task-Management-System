@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ReassignmentStatus;
+use App\Enums\Role;
 use App\Enums\TaskStatus;
 use App\Models\ReassignmentRequest;
 use App\Models\Task;
@@ -73,7 +74,7 @@ class ReassignmentService
                 'reason' => $reason,
             ], $now);
 
-            $owner = User::find($lockedTask->assigned_by);
+            $owner = $lockedTask->assigned_by ? User::find($lockedTask->assigned_by) : null;
             if ($owner && $owner->is_active) {
                 $owner->notify(new TaskEventNotification(
                     eventType: 'reassignment_requested',
@@ -82,6 +83,22 @@ class ReassignmentService
                     taskNo: $lockedTask->task_no,
                     actionKey: "reassign_req:{$request->id}"
                 ));
+            } elseif ($lockedTask->assigned_by === null) {
+                $recipients = User::query()
+                    ->where('is_active', true)
+                    ->whereIn('role', [Role::Admin->value, Role::Assigner->value])
+                    ->where('id', '!=', $actor->id)
+                    ->get();
+
+                foreach ($recipients as $recipient) {
+                    $recipient->notify(new TaskEventNotification(
+                        eventType: 'reassignment_requested',
+                        message: "{$actor->name} requested reassignment on task {$lockedTask->task_no}.",
+                        taskId: $lockedTask->id,
+                        taskNo: $lockedTask->task_no,
+                        actionKey: "reassign_req:{$request->id}:{$recipient->id}"
+                    ));
+                }
             }
 
             return $request;
@@ -105,6 +122,11 @@ class ReassignmentService
 
             if (! $this->policy->decideReassignment($actor, $lockedTask)) {
                 throw new AuthorizationException('You are not authorized to decide this reassignment request.');
+            }
+
+            if ($lockedTask->assigned_by === null && $actor->canAssignTasks()) {
+                $lockedTask->assigned_by = $actor->id;
+                $lockedTask->save();
             }
 
             if ($lockedRequest->status !== ReassignmentStatus::Pending || $lockedRequest->pending_marker !== 1) {
@@ -234,6 +256,11 @@ class ReassignmentService
 
             if (! $this->policy->decideReassignment($actor, $lockedTask)) {
                 throw new AuthorizationException('You are not authorized to decide this reassignment request.');
+            }
+
+            if ($lockedTask->assigned_by === null && $actor->canAssignTasks()) {
+                $lockedTask->assigned_by = $actor->id;
+                $lockedTask->save();
             }
 
             if ($lockedRequest->status !== ReassignmentStatus::Pending || $lockedRequest->pending_marker !== 1) {

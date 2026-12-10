@@ -81,29 +81,30 @@ flowchart LR
 
 ## 4. Roles & Permission Matrix
 
-Every user has one exclusive role: `admin`, `assigner` (receptionist/assigner), or `staff`. All active users regardless of role can be assigned to tasks/schedules and can pick tasks from the Common Task Queue.
+Every user has one exclusive role: `admin`, `assigner`, `receptionist`, or `staff`. All active users regardless of role can be assigned to tasks/schedules and can pick tasks from the Common Task Queue.
 
-| Action | Admin | Assigner | Staff |
-|---|---|---|---|
-| View all tasks and reports | Yes | Yes | No |
-| View assigned tasks (`My Tasks`) | Yes (own active) | Yes (own active) | Yes (own active) |
-| View `Task Queue` & `Pick Task` for self | Yes | Yes | Yes |
-| Be assigned in tasks & schedules | Yes | Yes | Yes |
-| Create task & assign users | Yes | Yes | No |
-| Edit task details / manage assignments | Any eligible | Own eligible | No |
-| Add comment / private photo | Any nonterminal | Any nonterminal | Own active, nonterminal |
-| Start / Resolve / Request Reassignment | Own active assignment | Own active assignment | Own active assignment |
-| Decide reassignment / Complete / Return / Reopen / Cancel | Any eligible | Own eligible | No |
-| Transfer task or schedule ownership | Yes | No | No |
-| Manage schedules | All | Own | No |
-| Manage users, departments, categories, settings, TV monitor | Yes | No | No |
+| Action | Admin | Assigner | Receptionist | Staff |
+|---|---|---|---|---|
+| View all tasks and reports | Yes | Yes | No (`My Created Tasks` only) | No |
+| View assigned tasks (`My Tasks`) | Yes (own active) | Yes (own active) | Yes (own active) | Yes (own active) |
+| View `Task Queue` & `Pick Task` for self | Yes | Yes | Yes | Yes |
+| Be assigned in tasks & schedules | Yes | Yes | Yes | Yes |
+| Create task (without assignment) | Yes | Yes | Yes | No |
+| Assign users during creation or edit | Yes | Yes | No | No |
+| Edit task details / manage assignments | Any eligible | Own or unassigned-owner eligible | No | No |
+| Add comment / private photo | Any nonterminal | Any nonterminal | Own active, nonterminal | Own active, nonterminal |
+| Start / Resolve / Request Reassignment | Own active assignment | Own active assignment | Own active assignment | Own active assignment |
+| Decide reassignment / Complete / Return / Reopen / Cancel | Any eligible | Own or unassigned-owner eligible | No | No |
+| Transfer task or schedule ownership | Yes | No | No | No |
+| Manage schedules | All | Own | No | No |
+| Manage users, departments, categories, settings, TV monitor | Yes | No | No | No |
 
 ---
 
 ## 5. Core Workflows & Features
 
 ### Task Creation & Multi-User Assignment
-- Single-page intake form (`/tasks/create`) captures request source (`phone`, `form`, `internal`), optional requester name/contact, category (defaults to active **User Support**), department, title, optional description, optional photos, and optional multi-user assignment (across `admin`, `assigner`, and `staff`).
+- Single-page intake form (`/tasks/create`) captures request source (`phone`, `form`, `internal`), optional requester name/contact, category (defaults to active **User Support**), department, title, optional description, optional photos, and — for `admin` and `assigner` roles — optional multi-user assignment (across `admin`, `assigner`, `receptionist`, and `staff`). Receptionists create `Open` tasks directly into the Common Task Queue (`assigned_by = NULL`) until an Assigner or Admin assigns them or claims verification responsibility.
 - Uses a per-submission UUID (`creation_token`) and payload hash to make retried submissions idempotent while rejecting token reuse with altered payloads.
 - Server-generated immutable task numbers follow `{PREFIX}-{YYMMDD}-{000001}` (e.g., `TSK-261207-000001`).
 

@@ -48,7 +48,7 @@ class TaskList extends Component
 
     public function mount(): void
     {
-        if (! Auth::user()->canAssignTasks()) {
+        if (! Auth::user()->canCreateTasks()) {
             abort(403);
         }
     }
@@ -68,8 +68,11 @@ class TaskList extends Component
 
     public function render()
     {
+        $user = Auth::user();
+
         $query = Task::query()
-            ->visibleTo(Auth::user())
+            ->visibleTo($user)
+            ->when($user->isReceptionist(), fn ($q) => $q->where('created_by', $user->id))
             ->with(['category', 'department', 'owner', 'activeAssignments.user'])
             ->when($this->search !== '', function ($q) {
                 $term = '%'.trim($this->search).'%';
@@ -97,6 +100,8 @@ class TaskList extends Component
             'departments' => Department::query()->orderBy('name')->get(),
             'categories' => TaskCategory::query()->orderBy('name')->get(),
             'staffMembers' => User::query()->orderBy('name')->get(),
+        ])->layoutData([
+            'title' => $user->isReceptionist() ? 'My Created Tasks' : 'All Tasks',
         ]);
     }
 }

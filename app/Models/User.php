@@ -63,9 +63,19 @@ class User extends Authenticatable
         return $this->role === Role::Assigner;
     }
 
+    public function isReceptionist(): bool
+    {
+        return $this->role === Role::Receptionist;
+    }
+
     public function isStaff(): bool
     {
         return $this->role === Role::Staff;
+    }
+
+    public function canCreateTasks(): bool
+    {
+        return $this->isAdmin() || $this->isAssigner() || $this->isReceptionist();
     }
 
     public function canAssignTasks(): bool

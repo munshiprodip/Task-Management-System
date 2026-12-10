@@ -9,6 +9,7 @@ use App\Models\TaskCategory;
 use App\Models\User;
 use App\Services\SettingService;
 use App\Services\TaskService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -91,6 +92,10 @@ class CreateTask extends Component
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:'.($maxMb * 1024)],
         ]);
 
+        if (! Auth::user()->canAssignTasks() && count($this->staff_ids) > 0) {
+            throw new AuthorizationException('You are not authorized to assign users to tasks.');
+        }
+
         try {
             $task = $taskService->createTask(
                 $validated,
@@ -127,7 +132,8 @@ class CreateTask extends Component
             'departments' => Department::query()->active()->orderBy('name')->get(),
             'staffList' => $staffQuery->get(),
             'sources' => RequestSource::cases(),
-            'uploadMaxMb' => (int) $settings->get('upload_max_mb', 5),
+            'uploadMaxMb' => (int) $settings->get('upload_max_mb', 10),
+            'canAssignTasks' => Auth::user()->canAssignTasks(),
         ]);
     }
 }

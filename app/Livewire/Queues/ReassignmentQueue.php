@@ -70,7 +70,7 @@ class ReassignmentQueue extends Component
 
         $query = ReassignmentRequest::query()
             ->with(['task.owner', 'requester', 'decider'])
-            ->when(! $user->isAdmin(), fn ($q) => $q->whereHas('task', fn ($t) => $t->where('assigned_by', $user->id)))
+            ->when(! $user->isAdmin(), fn ($q) => $q->whereHas('task', fn ($t) => $t->where('assigned_by', $user->id)->orWhereNull('assigned_by')))
             ->when($this->filter === 'pending',
                 fn ($q) => $q->where('status', ReassignmentStatus::Pending->value),
                 fn ($q) => $q->where('status', '!=', ReassignmentStatus::Pending->value)

@@ -23,7 +23,7 @@ class VerificationQueue extends Component
         $query = Task::query()
             ->where('status', TaskStatus::Resolved->value)
             ->with(['department', 'category', 'owner', 'resolver', 'activeAssignments.user'])
-            ->when(! $user->isAdmin(), fn ($q) => $q->where('assigned_by', $user->id))
+            ->when(! $user->isAdmin(), fn ($q) => $q->where(fn ($sub) => $sub->where('assigned_by', $user->id)->orWhereNull('assigned_by')))
             ->orderBy('resolved_at');
 
         return view('livewire.queues.verification-queue', [
